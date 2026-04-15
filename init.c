@@ -7,9 +7,21 @@
 int
 main(int argc, char *argv[])
 {
-  int fd = open("console", O_RDWR);
-  printf(fd, "Hello %s from init.c\n", argv[0]);
-  close(fd);
+  int fd;
 
-  while(1);
+  fd = open("console", O_RDWR);
+
+  printf(fd, "Hello COL331 from init.c!\n");
+
+  int pid = fork();
+
+  if(pid < 0){
+    printf(fd, "Fork failed!\n");
+  } else if(pid == 0){
+    printf(fd, "I am the child process!\n");
+    for(;;);
+  } else {
+    printf(fd, "I am the parent, my child's PID is %d\n", pid);
+    for(;;);
+  }
 }

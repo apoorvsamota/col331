@@ -5,6 +5,8 @@
 #include "mmu.h"
 #include "x86.h"
 #include "proc.h"
+#include "fs.h"
+#include "file.h"
 
 struct {
   struct proc proc[NPROC];
@@ -174,6 +176,39 @@ yield(void)
 {
   myproc()->state = RUNNABLE;
   sched();
+}
+
+int
+fork(void)
+{
+  int i, pid;
+  struct proc *np;
+  struct proc *curproc = myproc();
+
+  if((np = allocproc()) == 0)
+    return -1;
+
+  // Copy user memory from parent to child
+  memmove(np->offset, curproc->offset, curproc->sz);
+  np->sz = curproc->sz;
+
+  // Copy trapframe; child returns 0 from fork()
+  *np->tf = *curproc->tf;
+  np->tf->eax = 0;
+
+  // Duplicate open file descriptors
+  for(i = 0; i < NOFILE; i++)
+    if(curproc->ofile[i])
+      np->ofile[i] = filedup(curproc->ofile[i]);
+  np->cwd = iget(curproc->cwd->dev, curproc->cwd->inum);
+
+  np->parent = curproc;
+  safestrcpy(np->name, curproc->name, sizeof(curproc->name));
+
+  pid = np->pid;
+  np->state = RUNNABLE;
+
+  return pid;
 }
 
 void
